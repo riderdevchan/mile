@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#FAF9F6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Trip Tracker">
+  <title>ระยะทาง V.3.2</title>
+  <link rel="manifest" href="./manifest.json">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { touch-action: manipulation; }
+    body {
+      font-family: 'Prompt', sans-serif;
+      background-color: #FAF9F6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .num-font { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .korean-card {
+      background: #FFFFFF;
+      border: 1px solid #F1EFEA;
+      box-shadow: 0 10px 30px -10px rgba(180, 175, 165, 0.15);
+    }
+    .korean-oil-card {
+      background: linear-gradient(135deg, #FFFBF5 0%, #FFF5EB 50%, #FFF9F2 100%);
+      border: 1px solid #FFE8D6;
+      box-shadow: 0 10px 28px -10px rgba(235, 140, 70, 0.15);
+    }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type=number] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="text-stone-700 min-h-screen flex flex-col justify-between select-none antialiased">
+
+  <!-- Toast แจ้งเตือน -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-stone-800/90 text-white px-4 py-2.5 rounded-full text-xs font-medium shadow-xl transition-all duration-300 opacity-0 pointer-events-none -translate-y-3 flex items-center gap-2">
+    <span id="toastIcon">✨</span>
+    <span id="toastMsg">บันทึกสำเร็จ</span>
+  </div>
+
+  <main class="w-full max-w-md mx-auto p-4 pb-28 space-y-4 flex-1">
+    <!-- Header -->
+    <header class="flex items-center justify-between pt-1.5 px-0.5 gap-2">
+      <div id="logoTapArea" class="cursor-pointer active:scale-95 transition-transform py-1 pr-2">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xl">🛵</span>
+          <h1 id="appTitleText" class="text-base font-semibold text-stone-800 tracking-tight">ระยะทาง V.3.2</h1>
+        </div>
+        <div id="todayBadge" class="text-[11px] text-stone-400 pl-0.5 mt-0.5">--/--/--</div>
+      </div>
+
+      <button type="button" id="btnShareApp" class="bg-white border border-stone-200/80 active:scale-95 text-stone-700 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm flex items-center gap-1.5">
+        <span>📤</span>
+        <span>แชร์แอป</span>
+      </button>
+    </header>
+
+    <!-- Page 1: หน้าบันทึกหลัก -->
+    <div id="pageRecord" class="space-y-4">
+      <!-- การ์ดน้ำมันเครื่อง -->
+      <section class="korean-oil-card rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-2xl bg-amber-100/70 text-amber-700 flex items-center justify-center text-lg">🛢️</div>
+            <div>
+              <span class="text-[10px] font-semibold tracking-wider text-amber-600/80 uppercase block">Oil Change Tracker</span>
+              <span class="text-xs font-medium text-stone-800">รอบถ่ายน้ำมันเครื่อง</span>
+            </div>
+          </div>
+          <button type="button" id="btnResetOil" class="text-[11px] bg-white text-rose-500 border border-rose-200/60 active:scale-95 px-3 py-1 rounded-full font-medium">
+            รีเซ็ตทริป
+          </button>
+        </div>
+
+        <div class="flex items-baseline justify-between mt-2 px-1">
+          <div class="flex items-baseline gap-1.5">
+            <span id="oilCurrentKm" class="num-font text-3xl font-extrabold text-amber-700">0.0</span>
+            <span class="text-xs text-stone-400">/ <span id="oilTargetKm" class="num-font font-semibold text-stone-600">2000</span> กม.</span>
+          </div>
+          <button type="button" id="btnOilTarget" class="text-[11px] text-amber-700/80 underline font-medium">ตั้งเป้าหมาย</button>
+        </div>
+
+        <div class="w-full bg-amber-200/40 rounded-full h-2.5 mt-3 overflow-hidden p-0.5">
+          <div id="oilProgressBar" class="bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+
+        <div class="flex justify-between items-center text-[10px] text-stone-400 mt-2 px-1">
+          <span id="oilPercentText">สะสมแล้ว 0%</span>
+          <span id="oilRemainingText" class="font-medium text-amber-700/80">เหลืออีก 2000.0 กม.</span>
+        </div>
+      </section>
+
+      <!-- กล่องโหมดอนาล็อก -->
+      <section class="korean-card rounded-3xl p-5 space-y-3.5">
+        <div class="flex justify-between items-center">
+          <div>
+            <span class="text-[10px] font-semibold text-rose-400 tracking-wider uppercase block">Analog ODO Mode</span>
+            <h2 class="text-xs font-medium text-stone-800">คำนวณไมล์หน้าปัดจริง</h2>
+          </div>
+          <button type="button" id="btnSetBaseOdo" class="text-violet-600 bg-violet-50 active:scale-95 px-2.5 py-1 rounded-xl text-[11px] font-medium">
+            ⚙️ เลขตั้งต้น
+          </button>
+        </div>
+
+        <div class="bg-stone-50 border border-stone-200/60 rounded-2xl p-3 flex justify-between items-center">
+          <div>
+            <span class="text-[11px] text-stone-500 block">เลขไมล์ก่อนหน้า (ตั้งต้น)</span>
+            <span class="text-[9px] text-stone-400">*ไม่รวมสะสมในรอบน้ำมัน</span>
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span id="displayLastOdo" class="num-font text-base font-bold text-stone-700">0.0</span>
+            <span class="text-[10px] text-stone-400">กม.</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] text-stone-500 mb-1.5">กรอกเลขไมล์ปัจจุบันบนหน้าปัดรถ</label>
+          <div class="relative">
+            <input id="analogCurrentInput" type="number" step="0.1" inputmode="decimal" placeholder="00000.0"
+              class="num-font w-full bg-stone-50/70 border border-stone-200/80 text-3xl font-bold text-center text-stone-800 py-3.5 rounded-2xl focus:outline-none focus:ring-2 focus:ring-rose-300/60 focus:bg-white placeholder:text-stone-300">
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-stone-400">กม.</span>
+          </div>
+        </div>
+
+        <button type="button" id="btnSaveAnalog" class="w-full bg-gradient-to-r from-rose-400 to-violet-500 active:scale-[0.98] text-white font-medium py-3 rounded-2xl shadow-sm text-xs">
+          คำนวณและบันทึกค่า (Enter)
+        </button>
+      </section>
+
+      <!-- สรุปยอดสะสมวันนี้ -->
+      <div class="korean-card rounded-2xl p-3.5 px-4 flex items-center justify-between">
+        <div>
+          <span class="text-[11px] text-stone-400 block">วิ่งสะสมเฉพาะวันนี้</span>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span id="todayTotalSummary" class="num-font text-2xl font-bold text-emerald-600">0.0</span>
+            <span class="text-[10px] text-stone-400">กม.</span>
+          </div>
+        </div>
+        <button type="button" id="btnGoHistory" class="text-xs text-stone-600 font-medium bg-stone-100 active:scale-95 px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+          <span>ดูประวัติ</span>
+          <span class="text-stone-400">→</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Page 2: หน้าประวัติรายวัน -->
+    <div id="pageHistory" class="space-y-3.5 hidden">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-xs font-semibold text-stone-800">ประวัติบันทึกรายวัน</h2>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnExport" class="text-[10px] bg-emerald-50 text-emerald-600 border border-emerald-200/60 px-2.5 py-0.5 rounded-full font-medium">สำรอง</button>
+          <button type="button" id="btnImport" class="text-[10px] bg-amber-50 text-amber-600 border border-amber-200/60 px-2.5 py-0.5 rounded-full font-medium">กู้คืน</button>
+          <input type="file" id="importFile" accept=".json" class="hidden">
+          <span id="historyDaysBadge" class="text-[10px] bg-stone-100 text-stone-500 px-2.5 py-0.5 rounded-full font-medium">0 วัน</span>
+        </div>
+      </div>
+      <div id="historyListContainer" class="space-y-2.5"></div>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-3 left-4 right-4 max-w-md mx-auto bg-white/90 backdrop-blur-xl border border-stone-200/60 rounded-3xl p-1.5 flex justify-around items-center shadow-lg z-30">
+    <button type="button" id="navRecord" class="flex-1 py-1.5 rounded-2xl flex flex-col items-center justify-center text-violet-600 bg-violet-50/70">
+      <span class="text-base">🛵</span>
+      <span class="text-[10px] font-medium mt-0.5">หน้าบันทึก</span>
+    </button>
+    <button type="button" id="navHistory" class="flex-1 py-1.5 rounded-2xl flex flex-col items-center justify-center text-stone-400">
+      <span class="text-base">🗓️</span>
+      <span class="text-[10px] font-medium mt-0.5">ประวัติ</span>
+    </button>
+  </nav>
+
+  <!-- Modal กรอกข้อมูล / ยืนยัน -->
+  <div id="customModal" class="fixed inset-0 bg-stone-900/40 z-50 flex items-center justify-center p-5 hidden">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 space-y-3.5 korean-card text-center">
+      <div id="modalEmoji" class="text-3xl">✨</div>
+      <h3 id="modalTitle" class="text-xs font-semibold text-stone-800">ยืนยันรายการ</h3>
+      <p id="modalDesc" class="text-[11px] text-stone-500 leading-relaxed">ข้อความรายละเอียด</p>
+      <div id="modalInputWrap" class="hidden">
+        <input id="modalInput" type="number" step="0.1" inputmode="decimal" class="num-font w-full bg-stone-50 border border-stone-200 text-center text-xl font-bold py-2 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-300">
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="modalCancelBtn" class="flex-1 bg-stone-100 text-stone-600 text-xs font-medium py-2 rounded-xl">ยกเลิก</button>
+        <button type="button" id="modalConfirmBtn" class="flex-1 bg-stone-800 text-white text-xs font-medium py-2 rounded-xl">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal แสดงยอดดาวน์โหลด (รหัส 8101) -->
+  <div id="statsModal" class="fixed inset-0 bg-stone-900/40 z-50 flex items-center justify-center p-5 hidden">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 space-y-3.5 korean-card text-center">
+      <div class="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 mx-auto flex items-center justify-center text-2xl">📊</div>
+      <h3 class="text-xs font-semibold text-stone-800">สถิติยอดกดติดตั้งแอป</h3>
+      <div id="statsCountDisplay" class="py-3 bg-stone-50 rounded-2xl border border-stone-100">
+        <span class="num-font text-2xl font-bold text-stone-400">กำลังโหลด...</span>
+      </div>
+      <button type="button" id="btnCloseStats" class="w-full bg-stone-800 text-white text-xs font-medium py-2.5 rounded-xl">ปิดหน้าต่าง</button>
+    </div>
+  </div>
+
+  <!-- Modal แจ้งเตือนติดตั้งแอป -->
+  <div id="pwaInstallModal" class="fixed inset-0 bg-stone-900/40 z-50 flex items-center justify-center p-5 hidden">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 space-y-3.5 korean-card text-center">
+      <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-500 mx-auto flex items-center justify-center text-2xl">📲</div>
+      <div>
+        <h3 class="text-xs font-semibold text-stone-800">ติดตั้งแอปเพื่อใช้งานสะดวกขึ้น</h3>
+        <p class="text-[11px] text-stone-500 mt-1 leading-relaxed">ติดตั้งลงบนหน้าจอมือถือ เปิดใช้งานได้เต็มจอและเร็วกว่าเดิม</p>
+      </div>
+      <div id="browserInstruction" class="hidden bg-stone-50 p-2.5 rounded-2xl text-[10px] text-stone-600 text-left border border-stone-200/60">
+        <p id="browserInstructionText">กดปุ่ม <b>จุด 3 จุด (⋮)</b> บนเบราว์เซอร์ แล้วเลือก <b>"ติดตั้งแอป"</b></p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="btnDismissInstall" class="flex-1 bg-stone-100 text-stone-600 text-xs font-medium py-2 rounded-xl">ไว้คราวหน้า</button>
+        <button type="button" id="btnDoInstall" class="flex-1 bg-gradient-to-r from-violet-500 to-purple-500 text-white text-xs font-medium py-2 rounded-xl">ติดตั้งทันที</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const APP_VERSION = '3.2';
+    const KEY_RECORDS  = 'rec_v2';
+    const KEY_OIL_KM   = 'oil_km_v2';
+    const KEY_OIL_GOAL = 'oil_tar_v2';
+    const KEY_BASE_ODO = 'odo_v2';
+
+    let records = [];
+    let oilCurrentKm = 0;
+    let oilTargetKm = 2000;
+    let lastOdo = 0;
+    let deferredPrompt = null;
+
+    function loadAllData() {
+      const recKeys = ['rec_v2', 'moto_app_records_v2', 'mile_records', 'records'];
+      const merged = new Map();
+      recKeys.forEach(k => {
+        try {
+          const raw = localStorage.getItem(k);
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) {
+              arr.forEach(item => {
+                if (item && item.date && !isNaN(parseFloat(item.km))) {
+                  const prev = merged.get(item.date) || 0;
+                  merged.set(item.date, Math.max(prev, parseFloat(item.km)));
+                }
+              });
+            }
+          }
+        } catch (e) {}
+      });
+      records = Array.from(merged, ([date, km]) => ({ date, km }));
+
+      let maxOil = 0;
+      ['oil_km_v2', 'moto_app_oil_km_v2', 'mile_oil_km'].forEach(k => {
+        const v = parseFloat(localStorage.getItem(k));
+        if (!isNaN(v) && v > maxOil) maxOil = v;
+      });
+      oilCurrentKm = maxOil;
+
+      const g = parseFloat(localStorage.getItem('oil_tar_v2') || localStorage.getItem('moto_app_oil_goal_v2'));
+      oilTargetKm = (!isNaN(g) && g > 0) ? g : 2000;
+
+      let maxOdo = 0;
+      ['odo_v2', 'moto_app_base_odo_v2', 'mile_last_odo'].forEach(k => {
+        const v = parseFloat(localStorage.getItem(k));
+        if (!isNaN(v) && v > maxOdo) maxOdo = v;
+      });
+      lastOdo = maxOdo;
+
+      persistAllData();
+    }
+
+    function persistAllData() {
+      try {
+        localStorage.setItem(KEY_RECORDS, JSON.stringify(records));
+        localStorage.setItem(KEY_OIL_KM, String(oilCurrentKm));
+        localStorage.setItem(KEY_OIL_GOAL, String(oilTargetKm));
+        localStorage.setItem(KEY_BASE_ODO, String(lastOdo));
+      } catch (e) {}
+    }
+
+    function getTodayString() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatThaiDate(dateStr) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-');
+      const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      return `${parseInt(d)} ${months[parseInt(m) - 1]} ${(parseInt(y) + 543).toString().slice(-2)}`;
+    }
+
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-3');
+      setTimeout(() => toast.classList.add('opacity-0', 'pointer-events-none', '-translate-y-3'), 1800);
+    }
+
+    function switchTab(tab) {
+      const pageRecord = document.getElementById('pageRecord');
+      const pageHistory = document.getElementById('pageHistory');
+      const navRecord = document.getElementById('navRecord');
+      const navHistory = document.getElementById('navHistory');
+      if (tab === 'record') {
+        pageRecord.classList.remove('hidden');
+        pageHistory.classList.add('hidden');
+        navRecord.className = 'flex-1 py-1.5 rounded-2xl flex flex-col items-center justify-center text-violet-600 bg-violet-50/70';
+        navHistory.className = 'flex-1 py-1.5 rounded-2xl flex flex-col items-center justify-center text-stone-400';
+      } else {
+        pageRecord.classList.add('hidden');
+        pageHistory.classList.remove('hidden');
+        navRecord.className = 'flex-1 py-1.5 rounded-2xl flex flex-col items-center justify-center text-stone-400';
+        navHistory.className = 'flex-1 py-1.5 rounded-2xl flex flex-col items-center justify-center text-violet-600 bg-violet-50/70';
+      }
+      renderUI();
+    }
+
+    function openModal(emoji, title, desc, onConfirm, showCancel = true) {
+      const modal = document.getElementById('customModal');
+      document.getElementById('modalEmoji').textContent = emoji;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalDesc').textContent = desc;
+      document.getElementById('modalInputWrap').classList.add('hidden');
+      document.getElementById('modalCancelBtn').style.display = showCancel ? 'block' : 'none';
+      const btn = document.getElementById('modalConfirmBtn');
+      btn.textContent = showCancel ? 'ยืนยัน' : 'ตกลง';
+      btn.className = 'flex-1 bg-stone-800 text-white text-xs font-medium py-2 rounded-xl';
+      btn.onclick = () => {
+        modal.classList.add('hidden');
+        if (onConfirm) onConfirm();
+      };
+      modal.classList.remove('hidden');
+    }
+
+    function openInputModal(emoji, title, desc, defaultVal, placeholder, onSave, isPassword = false) {
+      const modal = document.getElementById('customModal');
+      const input = document.getElementById('modalInput');
+      document.getElementById('modalEmoji').textContent = emoji;
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalDesc').textContent = desc;
+      document.getElementById('modalInputWrap').classList.remove('hidden');
+      document.getElementById('modalCancelBtn').style.display = 'block';
+      input.type = isPassword ? 'password' : 'number';
+      input.setAttribute('inputmode', isPassword ? 'numeric' : 'decimal');
+      input.value = (defaultVal !== '' && defaultVal !== null && defaultVal !== undefined) ? defaultVal : '';
+      input.placeholder = placeholder || '';
+      const btn = document.getElementById('modalConfirmBtn');
+      btn.textContent = 'ยืนยัน';
+      btn.className = 'flex-1 bg-violet-600 text-white text-xs font-medium py-2 rounded-xl';
+      btn.onclick = () => {
+        const val = input.value;
+        modal.classList.add('hidden');
+        if (onSave) onSave(val);
+      };
+      modal.classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+
+    function saveAnalogDistance() {
+      const input = document.getElementById('analogCurrentInput');
+      const currentOdo = parseFloat(input.value);
+      if (isNaN(currentOdo)) {
+        showToast('กรุณากรอกเลขไมล์ปัจจุบัน', '⚠️');
+        input.focus();
+        return;
+      }
+      if (currentOdo < lastOdo) {
+        openModal('⚠️', 'เลขไมล์ไม่ถูกต้อง', `เลขไมล์ปัจจุบัน (${currentOdo.toFixed(1)}) ต้องมากกว่าหรือเท่ากับเลขไมล์ก่อนหน้า (${lastOdo.toFixed(1)})`, null, false);
+        return;
+      }
+      const diff = parseFloat((currentOdo - lastOdo).toFixed(1));
+      const today = getTodayString();
+      const existing = records.find(r => r.date === today);
+      if (existing) {
+        existing.km = parseFloat((Number(existing.km) + diff).toFixed(1));
+      } else {
+        records.push({ date: today, km: diff });
+      }
+      oilCurrentKm = parseFloat((oilCurrentKm + diff).toFixed(1));
+      lastOdo = currentOdo;
+      persistAllData();
+      input.value = '';
+      renderUI();
+      showToast(`บันทึกสำเร็จ วิ่งเพิ่มไป ${diff.toFixed(1)} กม.`);
+    }
+
+    function renderUI() {
+      document.getElementById('appTitleText').textContent = `ระยะทาง V.${APP_VERSION}`;
+      document.getElementById('todayBadge').textContent = formatThaiDate(getTodayString());
+      document.getElementById('displayLastOdo').textContent = lastOdo.toFixed(1);
+      document.getElementById('oilCurrentKm').textContent = oilCurrentKm.toFixed(1);
+      document.getElementById('oilTargetKm').textContent = oilTargetKm;
+
+      const percent = Math.min(100, Math.round((oilCurrentKm / oilTargetKm) * 100));
+      document.getElementById('oilProgressBar').style.width = `${percent}%`;
+      document.getElementById('oilPercentText').textContent = `สะสมแล้ว ${percent}%`;
+
+      const remaining = Math.max(0, parseFloat((oilTargetKm - oilCurrentKm).toFixed(1)));
+      const remEl = document.getElementById('oilRemainingText');
+      if (oilCurrentKm >= oilTargetKm) {
+        remEl.textContent = '⚠️ ถึงรอบถ่ายน้ำมันแล้ว!';
+        remEl.className = 'font-semibold text-rose-500';
+      } else {
+        remEl.textContent = `เหลืออีก ${remaining.toFixed(1)} กม.`;
+        remEl.className = 'font-medium text-amber-700/80';
+      }
+
+      const todayRecord = records.find(r => r.date === getTodayString());
+      document.getElementById('todayTotalSummary').textContent = todayRecord ? Number(todayRecord.km).toFixed(1) : '0.0';
+      document.getElementById('historyDaysBadge').textContent = `${records.length} วัน`;
+
+      const container = document.getElementById('historyListContainer');
+      container.innerHTML = '';
+      if (records.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-stone-400 text-xs bg-white rounded-3xl border border-dashed border-stone-200"><span class="text-2xl block mb-1">🍃</span>ยังไม่มีประวัติการบันทึก</div>`;
+        return;
+      }
+
+      const sorted = [...records].sort((a, b) => new Date(b.date) - new Date(a.date));
+      sorted.forEach(item => {
+        const isToday = item.date === getTodayString();
+        const card = document.createElement('div');
+        card.className = `p-3.5 px-4 rounded-2xl border flex items-center justify-between bg-white ${isToday ? 'border-violet-200 ring-2 ring-violet-50' : 'border-stone-100'} shadow-sm`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-medium ${isToday ? 'text-violet-600' : 'text-stone-700'}">${formatThaiDate(item.date)}</span>
+              ${isToday ? '<span class="text-[9px] bg-violet-50 text-violet-500 px-2 py-0.5 rounded-full font-medium">วันนี้</span>' : ''}
+            </div>
+            <div class="flex items-baseline gap-1 mt-0.5">
+              <span class="num-font text-base font-bold text-stone-800">${Number(item.km).toFixed(1)}</span>
+              <span class="text-[10px] text-stone-400">กม.</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" data-edit="${item.date}" class="btn-edit text-stone-400 p-2">✏️</button>
+            <button type="button" data-del="${item.date}" class="btn-del text-stone-400 p-2">🗑️</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('.btn-edit').forEach(b => {
+        b.onclick = () => {
+          const d = b.getAttribute('data-edit');
+          const item = records.find(r => r.date === d);
+          if (!item) return;
+          openInputModal('✏️', 'แก้ไขระยะทาง', `วันที่ ${formatThaiDate(d)} (กม.)`, item.km, '0.0', (val) => {
+            const num = parseFloat(val);
+            if (!isNaN(num) && num >= 0) {
+              item.km = parseFloat(num.toFixed(1));
+              persistAllData();
+              renderUI();
+              showToast('แก้ไขข้อมูลเรียบร้อย');
+            }
+          });
+        };
+      });
+
+      container.querySelectorAll('.btn-del').forEach(b => {
+        b.onclick = () => {
+          const d = b.getAttribute('data-del');
+          openModal('🗑️', 'ลบข้อมูลประวัติ?', `ต้องการลบข้อมูลวันที่ ${formatThaiDate(d)} หรือไม่?`, () => {
+            records = records.filter(r => r.date !== d);
+            persistAllData();
+            renderUI();
+            showToast('ลบรายการเรียบร้อย');
+          });
+        };
+      });
+    }
+
+    // ระบบนับยอดติดตั้ง & กด 5 ครั้ง รหัส 8101
+    const COUNTER_NS = 'riderdevchan-mile';
+    const COUNTER_KEY = 'pwa-installs';
+    let tapCount = 0;
+    let tapTimer = null;
+
+    function recordInstallStat() {
+      if (localStorage.getItem('install_counted_v1')) return;
+      localStorage.setItem('install_counted_v1', 'true');
+      fetch(`https://api.counterapi.dev/v1/${COUNTER_NS}/${COUNTER_KEY}/up`).catch(() => {});
+    }
+
+    async function showStats() {
+      const modal = document.getElementById('statsModal');
+      const box = document.getElementById('statsCountDisplay');
+      box.innerHTML = `<span class="num-font text-xl font-bold text-stone-400">กำลังโหลด...</span>`;
+      modal.classList.remove('hidden');
+      try {
+        const res = await fetch(`https://api.counterapi.dev/v1/${COUNTER_NS}/${COUNTER_KEY}`);
+        const data = await res.json();
+        const count = data.count || 0;
+        box.innerHTML = `<span class="num-font text-4xl font-extrabold text-violet-600">${count.toLocaleString()}</span><span class="text-xs text-stone-500 block mt-1">ครั้งที่มีผู้กดติดตั้งแอป</span>`;
+      } catch (e) {
+        box.innerHTML = `<span class="text-sm font-bold text-rose-500">เชื่อมต่อเซิร์ฟเวอร์ไม่ได้</span>`;
+      }
+    }
+
+    function isAppInstalled() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function showInstallPromptModal() {
+      if (isAppInstalled()) return;
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      const btnDo = document.getElementById('btnDoInstall');
+      const instBox = document.getElementById('browserInstruction');
+      const instText = document.getElementById('browserInstructionText');
+      if (deferredPrompt) {
+        btnDo.classList.remove('hidden');
+        instBox.classList.add('hidden');
+      } else {
+        btnDo.classList.add('hidden');
+        instBox.classList.remove('hidden');
+        instText.innerHTML = isIOS
+          ? 'กดปุ่ม <b>แชร์ (Share)</b> ด้านล่าง แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b>'
+          : 'กดปุ่ม <b>จุด 3 จุด (⋮)</b> ด้านบนขวา แล้วเลือก <b>"ติดตั้งแอป"</b>';
+      }
+      document.getElementById('pwaInstallModal').classList.remove('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAllData();
+      renderUI();
+
+      document.getElementById('logoTapArea').addEventListener('click', () => {
+        tapCount++;
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => { tapCount = 0; }, 2500);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          openInputModal('🔐', 'ตรวจสอบสถิติการติดตั้ง', 'กรอกรหัสผ่านผู้ดูแลระบบ', '', 'รหัสผ่าน 4 หลัก', (pin) => {
+            if (pin === '8101') showStats();
+            else if (pin !== '') showToast('รหัสผ่านไม่ถูกต้อง', '❌');
+          }, true);
+        }
+      });
+
+      document.getElementById('btnShareApp').addEventListener('click', async () => {
+        const url = window.location.origin + window.location.pathname;
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: `ระยะทาง V.${APP_VERSION}`, text: 'บันทึกระยะทาง & รอบน้ำมันเครื่อง', url });
+          } catch (e) {}
+        } else {
+          try {
+            await navigator.clipboard.writeText(url);
+            showToast('คัดลอกลิงก์แอปแล้ว', '📋');
+          } catch (e) {
+            openModal('📤', 'ลิงก์สำหรับแชร์', url, null, false);
+          }
+        }
+      });
+
+      document.getElementById('btnResetOil').addEventListener('click', () => {
+        openModal('🛢️', 'รีเซ็ตรอบน้ำมันเครื่อง?', `วิ่งสะสมรอบนี้แล้ว ${oilCurrentKm.toFixed(1)} กม. ต้องการรีเซ็ตเป็น 0 หรือไม่?`, () => {
+          oilCurrentKm = 0;
+          persistAllData();
+          renderUI();
+          showToast('รีเซ็ตรอบน้ำมันเครื่องแล้ว', '🔄');
+        });
+      });
+
+      document.getElementById('btnOilTarget').addEventListener('click', () => {
+        openInputModal('🎯', 'กำหนดรอบน้ำมันเครื่อง', 'กำหนดระยะทางเป้าหมาย (กม.)', oilTargetKm, 'เช่น 2000', (val) => {
+          const num = parseFloat(val);
+          if (!isNaN(num) && num > 0) {
+            oilTargetKm = num;
+            persistAllData();
+            renderUI();
+            showToast(`ตั้งเป้าหมายเป็น ${oilTargetKm} กม.`);
+          }
+        });
+      });
+
+      document.getElementById('btnSetBaseOdo').addEventListener('click', () => {
+        openInputModal('⚙️', 'ตั้งเลขไมล์เริ่มต้น', 'กรอกเลขไมล์ปัจจุบันบนหน้าปัดรถ (กม.)', '', 'เช่น 12450.5', (val) => {
+          const num = parseFloat(val);
+          if (!isNaN(num) && num >= 0) {
+            lastOdo = parseFloat(num.toFixed(1));
+            persistAllData();
+            renderUI();
+            showToast(`ตั้งเลขเริ่มต้นเป็น ${lastOdo.toFixed(1)} กม.`);
+          }
+        });
+      });
+
+      document.getElementById('btnSaveAnalog').addEventListener('click', saveAnalogDistance);
+      document.getElementById('analogCurrentInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); saveAnalogDistance(); }
+      });
+
+      document.getElementById('btnGoHistory').addEventListener('click', () => switchTab('history'));
+      document.getElementById('navRecord').addEventListener('click', () => switchTab('record'));
+      document.getElementById('navHistory').addEventListener('click', () => switchTab('history'));
+
+      document.getElementById('modalCancelBtn').addEventListener('click', () => document.getElementById('customModal').classList.add('hidden'));
+      document.getElementById('btnCloseStats').addEventListener('click', () => document.getElementById('statsModal').classList.add('hidden'));
+      document.getElementById('modalInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); document.getElementById('modalConfirmBtn').click(); }
+      });
+
+      document.getElementById('btnExport').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify({ records, oilCurrentKm, oilTargetKm, lastOdo }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `mile-backup-${getTodayString()}.json`;
+        a.click();
+        showToast('สำรองข้อมูลเรียบร้อย', '💾');
+      });
+
+      document.getElementById('btnImport').addEventListener('click', () => document.getElementById('importFile').click());
+      document.getElementById('importFile').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const d = JSON.parse(ev.target.result);
+            if (Array.isArray(d.records)) records = d.records;
+            if (typeof d.oilCurrentKm === 'number') oilCurrentKm = d.oilCurrentKm;
+            if (typeof d.oilTargetKm === 'number') oilTargetKm = d.oilTargetKm;
+            if (typeof d.lastOdo === 'number') lastOdo = d.lastOdo;
+            persistAllData();
+            renderUI();
+            showToast('กู้คืนข้อมูลสำเร็จ', '✅');
+          } catch (err) {
+            showToast('ไฟล์ไม่ถูกต้อง', '❌');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btnDismissInstall').addEventListener('click', () => document.getElementById('pwaInstallModal').classList.add('hidden'));
+      document.getElementById('btnDoInstall').addEventListener('click', () => {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(res => {
+            if (res.outcome === 'accepted') recordInstallStat();
+            deferredPrompt = null;
+            document.getElementById('pwaInstallModal').classList.add('hidden');
+          });
+        } else {
+          document.getElementById('pwaInstallModal').classList.add('hidden');
+        }
+      });
+
+      if (isAppInstalled()) recordInstallStat();
+      else setTimeout(showInstallPromptModal, 1200);
+    });
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      showInstallPromptModal();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      recordInstallStat();
+      document.getElementById('pwaInstallModal').classList.add('hidden');
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
+<!-- จบไฟล์ V.3.2 -->
