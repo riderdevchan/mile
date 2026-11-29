@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rider-odo-v3';
+const CACHE_NAME = 'rider-odo-v4';
 const ASSETS = [
   './',
   './index.html',
